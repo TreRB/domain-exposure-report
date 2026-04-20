@@ -1,0 +1,140 @@
+{
+    "accounts": {
+        "admin": ["Collection1", "LinkedIn", "Dropbox"],
+        "ceo": ["Collection1", "Adobe"],
+        "support": ["LinkedIn"],
+        "noreply": ["Dropbox"],
+        "sales": ["Collection1", "LinkedIn", "RiverCityMedia"],
+        "billing": ["Adobe"],
+        "hr": ["Collection1"],
+        "it": ["Collection1", "Dropbox", "LinkedIn"],
+        "security": ["LinkedIn", "Collection1"],
+        "marketing": ["RiverCityMedia"],
+        "legal": ["Adobe"],
+        "j.doe": ["Collection1", "LinkedIn", "Adobe", "Dropbox"],
+        "a.smith": ["LinkedIn"],
+        "info": ["RiverCityMedia", "Collection1"]
+    },
+    "breaches": [
+        {
+            "Name": "Collection1",
+            "Title": "Collection #1",
+            "Domain": "",
+            "BreachDate": "2026-02-14",
+            "AddedDate": "2026-02-20T00:00:00Z",
+            "PwnCount": 772904991,
+            "Description": "Large aggregation of credentials circulated on forums.",
+            "DataClasses": ["Email addresses", "Passwords"],
+            "IsVerified": true,
+            "IsSensitive": false,
+            "IsFabricated": false,
+            "IsRetired": false,
+            "IsSpamList": false
+        },
+        {
+            "Name": "LinkedIn",
+            "Title": "LinkedIn",
+            "Domain": "linkedin.com",
+            "BreachDate": "2012-05-05",
+            "AddedDate": "2016-05-21T21:35:40Z",
+            "PwnCount": 164611595,
+            "Description": "Professional networking site breach.",
+            "DataClasses": ["Email addresses", "Passwords"],
+            "IsVerified": true,
+            "IsSensitive": false,
+            "IsFabricated": false,
+            "IsRetired": false,
+            "IsSpamList": false
+        },
+        {
+            "Name": "Dropbox",
+            "Title": "Dropbox",
+            "Domain": "dropbox.com",
+            "BreachDate": "2012-07-01",
+            "AddedDate": "2016-08-31T00:19:19Z",
+            "PwnCount": 68648009,
+            "Description": "Dropbox user credentials breach.",
+            "DataClasses": ["Email addresses", "Passwords"],
+            "IsVerified": true,
+            "IsSensitive": false,
+            "IsFabricated": false,
+            "IsRetired": false,
+            "IsSpamList": false
+        },
+        {
+            "Name": "Adobe",
+            "Title": "Adobe",
+            "Domain": "adobe.com",
+            "BreachDate": "2013-10-04",
+            "AddedDate": "2013-12-04T00:00:00Z",
+            "PwnCount": 152445165,
+            "Description": "Adobe customer database breach.",
+            "DataClasses": ["Email addresses", "Password hints", "Passwords", "Usernames"],
+            "IsVerified": true,
+            "IsSensitive": false,
+            "IsFabricated": false,
+            "IsRetired": false,
+            "IsSpamList": false
+        },
+        {
+            "Name": "RiverCityMedia",
+            "Title": "River City Media Spam List",
+            "Domain": "rivercitymedia.com",
+            "BreachDate": "2017-01-01",
+            "AddedDate": "2017-03-06T15:43:30Z",
+            "PwnCount": 393430309,
+            "Description": "Spam operation data leak — emails plus marketing metadata.",
+            "DataClasses": ["Email addresses", "IP addresses", "Names", "Physical addresses"],
+            "IsVerified": true,
+            "IsSensitive": false,
+            "IsFabricated": false,
+            "IsRetired": false,
+            "IsSpamList": true
+        }
+    ],
+    "pastes": [
+        {
+            "source": "Pastebin",
+            "id": "abcd1234",
+            "title": "random dump",
+            "date": "2026-03-08T12:10:00Z",
+            "email_count": 4
+        }
+    ],
+    "stealer": {
+        "credentials": 17,
+        "session_cookies": 3,
+        "unique_endpoints": 6,
+        "records": [
+            {
+                "endpoint": "https://mail.valtikstudios.com",
+                "username": "ceo@valtikstudios.com",
+                "infection_date": "2026-03-01",
+                "malware_family": "RedLine",
+                "has_session": true
+            },
+            {
+                "endpoint": "https://app.slack.com",
+                "username": "it@valtikstudios.com",
+                "infection_date": "2026-02-11",
+                "malware_family": "Lumma",
+                "has_session": true
+            },
+            {
+                "endpoint": "https://okta.valtikstudios.com",
+                "username": "admin@valtikstudios.com",
+                "infection_date": "2026-03-17",
+                "malware_family": "Vidar",
+                "has_session": false
+            }
+        ]
+    },
+    "combo": {
+        "lists": 4,
+        "freshest": "2026-03-29",
+        "records": [
+            {"list": "Collection-2026-Q1", "seen": "2026-03-29", "accounts": 12},
+            {"list": "AntiPublic-Refresh", "seen": "2026-01-04", "accounts": 7}
+        ]
+    }
+}

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Exposure Report — {{ domain }}</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ========================== COVER PAGE ========================== -->
+<section class="page cover">
+    <div class="cover-inner">
+        {% if brand_logo_uri %}
+            <img class="logo" src="{{ brand_logo_uri }}" alt="{{ brand_name }} logo" />
+        {% else %}
+            <div class="logo-placeholder">{{ brand_name }}</div>
+        {% endif %}
+        <div class="cover-title">Exposure Report</div>
+        <div class="cover-domain">{{ domain }}</div>
+        <div class="cover-meta">
+            <div><span class="label">Prepared for:</span> {{ client_name or "—" }}</div>
+            <div><span class="label">Prepared by:</span> {{ brand_name }}</div>
+            <div><span class="label">Generated:</span> {{ generated_date }}</div>
+        </div>
+        <div class="cover-confidential">
+            CONFIDENTIAL &mdash; Do not distribute outside {{ client_name or "the intended recipient" }}.
+        </div>
+    </div>
+</section>
+
+<!-- ========================== EXEC SUMMARY ========================== -->
+<section class="page">
+    <h1>Executive Summary</h1>
+
+    <div class="stat-grid">
+        <div class="stat">
+            <div class="stat-num">{{ summary.total_exposed_accounts }}</div>
+            <div class="stat-label">Exposed Accounts</div>
+        </div>
+        <div class="stat">
+            <div class="stat-num">{{ summary.total_breaches }}</div>
+            <div class="stat-label">Breaches</div>
+        </div>
+        <div class="stat">
+            <div class="stat-num">{{ summary.fresh_breaches }}</div>
+            <div class="stat-label">Fresh (&lt;{{ summary.fresh_window_days }}d)</div>
+        </div>
+        <div class="stat">
+            <div class="stat-num risk-{{ summary.inaction_cost|lower }}">{{ summary.inaction_cost }}</div>
+            <div class="stat-label">Cost of Inaction</div>
+        </div>
+    </div>
+
+    <h2>Overview</h2>
+    <p>
+        This report summarizes publicly and privately disclosed breach data that references
+        email addresses at <strong>{{ domain }}</strong>. Data is aggregated from
+        Have I Been Pwned
+        {% if stealer_enabled %}plus supplied stealer-log telemetry{% endif %}
+        {% if combo_enabled %}plus supplied combo-list telemetry{% endif %}.
+        Findings reflect <em>previously disclosed</em> exposures only — no new breaches were created.
+    </p>
+
+    {% if summary.most_severe %}
+    <h2>Most Severe Finding</h2>
+    <div class="callout callout-{{ summary.most_severe.risk|lower }}">
+        <div class="callout-title">
+            {{ summary.most_severe.title }}
+            <span class="risk-pill risk-{{ summary.most_severe.risk|lower }}">{{ summary.most_severe.risk }}</span>
+        </div>
+        <ul class="callout-bullets">
+            <li>{{ summary.most_severe.account_count }} account(s) at {{ domain }} affected.</li>
+            {% if summary.most_severe.breach_date %}
+            <li>Breach date: {{ summary.most_severe.breach_date }}
+                {% if summary.most_severe.age_days is not none %}
+                    ({{ summary.most_severe.age_days }} days ago)
+                {% endif %}
+            </li>
+            {% endif %}
+            {% if summary.most_severe.severe_classes %}
+            <li>High-impact data: {{ summary.most_severe.severe_classes | join(", ") }}.</li>
+            {% endif %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <h2>Key Counts</h2>
+    <table class="kv">
+        <tr><th>Total exposed accounts</th><td>{{ summary.total_exposed_accounts }}</td></tr>
+        <tr><th>Distinct breaches</th><td>{{ summary.total_breaches }}</td></tr>
+        <tr><th>Fresh breaches (last {{ summary.fresh_window_days }} days)</th><td>{{ summary.fresh_breaches }}</td></tr>
+        <tr><th>Breaches with passwords</th><td>{{ summary.password_breaches }}</td></tr>
+        <tr><th>Breaches with session/auth tokens</th><td>{{ summary.session_token_breaches }}</td></tr>
+        <tr><th>Breaches with PII (DOB/SSN/phone)</th><td>{{ summary.pii_breaches }}</td></tr>
+        <tr><th>Estimated cost of inaction</th><td class="risk-{{ summary.inaction_cost|lower }}">{{ summary.inaction_cost }}</td></tr>
+    </table>
+</section>
+
+<!-- ========================== DETAILED FINDINGS ========================== -->
+<section class="page">
+    <h1>Detailed Findings</h1>
+    {% if not breaches %}
+        <p class="empty">No breach data found for <strong>{{ domain }}</strong>. Continue monthly monitoring.</p>
+    {% else %}
+        {% for breach in breaches %}
+        <div class="finding">
+            <div class="finding-header">
+                <div class="finding-title">
+                    {{ breach.title }}
+                    <span class="risk-pill risk-{{ breach.risk|lower }}">{{ breach.risk }}</span>
+                </div>
+                <div class="finding-meta">
+                    {% if breach.domain %}{{ breach.domain }} &middot; {% endif %}
+                    {% if breach.breach_date %}Breach date {{ breach.breach_date }}{% endif %}
+                    {% if breach.age_days is not none %} ({{ breach.age_days }}d ago){% endif %}
+                </div>
+            </div>
+            <table class="finding-table">
+                <tr>
+                    <th>Accounts from {{ domain }}</th>
+                    <td>{{ breach.account_count }}</td>
+                </tr>
+                <tr>
+                    <th>Total breach size</th>
+                    <td>{{ "{:,}".format(breach.pwn_count) if breach.pwn_count else "Unknown" }}</td>
+                </tr>
+                <tr>
+                    <th>Data classes exposed</th>
+                    <td>
+                        {% if breach.data_classes %}
+                            {% for cls in breach.data_classes %}
+                                <span class="chip {% if cls in breach.severe_classes %}chip-severe{% endif %}">{{ cls }}</span>
+                            {% endfor %}
+                        {% else %}
+                            &mdash;
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Sample affected accounts</th>
+                    <td>
+                        {% if breach.sample_accounts %}
+                            {% for s in breach.sample_accounts %}<code>{{ s }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
+                            {% if breach.account_count > breach.sample_accounts|length %}
+                                <em>(+{{ breach.account_count - breach.sample_accounts|length }} more)</em>
+                            {% endif %}
+                        {% else %}
+                            &mdash;
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Risk reasoning</th>
+                    <td>
+                        <ul class="risk-reasons">
+                            {% for r in breach.risk_reasons %}<li>{{ r }}</li>{% endfor %}
+                        </ul>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        {% endfor %}
+    {% endif %}
+</section>
+
+<!-- ========================== PASTE SITE HITS ========================== -->
+{% if pastes %}
+<section class="page">
+    <h1>Paste Site Hits</h1>
+    <p>Accounts at <strong>{{ domain }}</strong> appeared in the following public pastes.
+    Pastes frequently accompany credential drops on forums like Pastebin, Ghostbin, and Doxbin.</p>
+    <table class="listing">
+        <thead>
+            <tr><th>Source</th><th>Title</th><th>Date</th><th>Accounts</th></tr>
+        </thead>
+        <tbody>
+            {% for p in pastes %}
+            <tr>
+                <td>{{ p.source or "—" }}</td>
+                <td>{{ p.title or p.id or "—" }}</td>
+                <td>{{ p.date or "—" }}</td>
+                <td>{{ p.email_count or "—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endif %}
+
+<!-- ========================== STEALER LOG ========================== -->
+{% if stealer_enabled %}
+<section class="page">
+    <h1>Stealer Log Snapshot</h1>
+    <div class="stat-grid">
+        <div class="stat"><div class="stat-num">{{ stealer.credentials }}</div><div class="stat-label">Credentials</div></div>
+        <div class="stat"><div class="stat-num risk-high">{{ stealer.session_cookies }}</div><div class="stat-label">Session Cookies</div></div>
+        <div class="stat"><div class="stat-num">{{ stealer.unique_endpoints }}</div><div class="stat-label">Unique Endpoints</div></div>
+    </div>
+    {% if stealer.session_cookies > 0 %}
+    <div class="callout callout-high">
+        <div class="callout-title">Active session cookies detected</div>
+        <p>Session cookies bypass password and MFA until revoked. Immediately rotate refresh tokens
+        in your identity provider and force re-authentication.</p>
+    </div>
+    {% endif %}
+    {% if stealer.records %}
+    <h2>Sample Records</h2>
+    <table class="listing">
+        <thead>
+            <tr><th>Endpoint</th><th>Username</th><th>Infection</th><th>Malware</th><th>Session?</th></tr>
+        </thead>
+        <tbody>
+            {% for r in stealer.records[:25] %}
+            <tr>
+                <td>{{ r.endpoint or "—" }}</td>
+                <td>{{ r.username_masked or r.username or "—" }}</td>
+                <td>{{ r.infection_date or "—" }}</td>
+                <td>{{ r.malware_family or "—" }}</td>
+                <td>{{ "Yes" if r.has_session else "No" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</section>
+{% endif %}
+
+<!-- ========================== COMBO LIST ========================== -->
+{% if combo_enabled %}
+<section class="page">
+    <h1>Combo List Appearances</h1>
+    <table class="kv">
+        <tr><th>Combo lists containing {{ domain }}</th><td>{{ combo.lists }}</td></tr>
+        <tr><th>Freshest appearance</th><td>{{ combo.freshest or "—" }}</td></tr>
+    </table>
+    {% if combo.records %}
+    <table class="listing">
+        <thead><tr><th>List</th><th>Seen</th><th>Accounts</th></tr></thead>
+        <tbody>
+            {% for r in combo.records %}
+            <tr>
+                <td>{{ r.list or "—" }}</td>
+                <td>{{ r.seen or "—" }}</td>
+                <td>{{ r.accounts or "—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</section>
+{% endif %}
+
+<!-- ========================== RECOMMENDATIONS ========================== -->
+<section class="page">
+    <h1>Recommendations</h1>
+    {% for priority, items in grouped_recs %}
+        <h2 class="priority priority-{{ priority|lower }}">{{ priority }} Priority</h2>
+        <ol class="recs">
+            {% for rec in items %}
+            <li>
+                <div class="rec-title">{{ rec.title }}</div>
+                <div class="rec-detail">{{ rec.detail }}</div>
+            </li>
+            {% endfor %}
+        </ol>
+    {% endfor %}
+</section>
+
+<!-- ========================== APPENDIX ========================== -->
+<section class="page">
+    <h1>Appendix</h1>
+
+    <h2>Methodology</h2>
+    <p>This report queries the Have I Been Pwned v3 API for breach records that include
+    email addresses on the target domain. Optional plugins add stealer-log and combo-list
+    data when the operator supplies an API endpoint. All counts are deduplicated per alias.
+    Risk ratings are derived from:</p>
+    <ul>
+        <li><strong>Data classes</strong> exposed (passwords, SSN, DOB, session tokens = High).</li>
+        <li><strong>Breach age</strong> (&lt; 6 months = fresh, credentials likely still valid).</li>
+        <li><strong>HIBP sensitivity flag</strong> (sensitive breaches escalate severity).</li>
+    </ul>
+
+    <h2>Data Sources</h2>
+    <ul>
+        <li>Have I Been Pwned v3 (breach + paste APIs) — <code>haveibeenpwned.com/api/v3</code></li>
+        {% if stealer_enabled %}<li>Stealer-log provider: <code>{{ stealer_provider }}</code></li>{% endif %}
+        {% if combo_enabled %}<li>Combo-list provider: <code>{{ combo_provider }}</code></li>{% endif %}
+    </ul>
+
+    <h2>Limitations</h2>
+    <ul>
+        <li>HIBP exposes only breaches disclosed to Troy Hunt. Undisclosed breaches are invisible.</li>
+        <li>HIBP domain search requires domain ownership verification and an active paid subscription.</li>
+        <li>Stealer-log and combo-list coverage depends on the configured provider.</li>
+        <li>Email addresses on the domain may belong to former employees or generic aliases.</li>
+    </ul>
+
+    <h2>Glossary</h2>
+    <dl>
+        <dt>Breach</dt><dd>An event where data was exposed from a specific service.</dd>
+        <dt>Combo List</dt><dd>Aggregated email:password pairs compiled from many breaches.</dd>
+        <dt>Stealer Log</dt><dd>Credential + session data harvested by infostealer malware.</dd>
+        <dt>Credential Stuffing</dt><dd>Reusing leaked credentials against other services.</dd>
+        <dt>MFA</dt><dd>Multi-factor authentication.</dd>
+    </dl>
+
+    <div class="footer-note">
+        Report generated by <strong>{{ brand_name }}</strong> using <code>valtik-domain-exposure-report</code>
+        v{{ version }}.
+        <br />
+        {{ generated_date }}.
+    </div>
+</section>
+
+</body>
+</html>
